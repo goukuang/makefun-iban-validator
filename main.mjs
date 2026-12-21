@@ -1,22 +1,56 @@
 import fs from 'node:fs';
-const data = fs.readFileSync(0, 'utf8');
-const lines = data.split('\n');
-let out = '';
-for (let i = 0; i < lines.length; i++) {
-  let s = lines[i].replace(/ /g, '').toUpperCase();
-  if (s.length === 0 && i === lines.length - 1) continue;
-  const cc = (s.length >= 2 && s.charCodeAt(0) >= 65 && s.charCodeAt(0) <= 90 && s.charCodeAt(1) >= 65 && s.charCodeAt(1) <= 90) ? s.slice(0,2) : 'XX';
-  let valid = false;
-  if (cc !== 'XX' && s.length >= 15 && s.length <= 34 && /^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(s)) {
-    let rem = 0;
-    const t = s.slice(4) + s.slice(0,4);
-    for (let j = 0; j < t.length; j++) {
-      const c = t.charCodeAt(j);
-      if (c >= 65) { const v = c - 55; rem = (rem * 10 + ((v / 10) | 0)) % 97; rem = (rem * 10 + (v % 10)) % 97; }
-      else rem = (rem * 10 + (c - 48)) % 97;
-    }
-    valid = rem === 1;
+let buf;
+try {
+  const files = fs.readdirSync('/input').filter(f => f.endsWith('.in'));
+  if (files.length) {
+    buf = fs.readFileSync('/input/' + files[0]);
+    const out = solve(buf);
+    fs.mkdirSync('/output', { recursive: true });
+    fs.writeFileSync('/output/' + files[0].replace(/\.in$/, '.out'), out, { mode: 0o644 });
+    process.exit(0);
   }
-  out += cc + (valid ? ' VALID\n' : ' INVALID\n');
+} catch {}
+buf = fs.readFileSync(0);
+process.stdout.write(solve(buf));
+
+function solve(buf) {
+  const parts = [];
+  let start = 0;
+  const n = buf.length;
+  for (let i = 0; i <= n; i++) {
+    if (i === n) { if (start < n) parts.push(answer(buf, start, n)); break; }
+    if (buf[i] === 10) { parts.push(answer(buf, start, i)); start = i + 1; }
+  }
+  return parts.join('');
 }
-process.stdout.write(out);
+function answer(buf, a, b) {
+  // collect non-space bytes, uppercasing a-z; track first two
+  let len = 0, c0 = -1, c1 = -1;
+  // first pass: length and leading chars and pattern validity
+  let patternOk = true;
+  const chars = [];
+  for (let i = a; i < b; i++) {
+    let c = buf[i];
+    if (c === 32) continue;
+    if (c >= 97 && c <= 122) c -= 32;
+    chars.push(c);
+    len++;
+  }
+  if (len >= 2) { c0 = chars[0]; c1 = chars[1]; }
+  const isLetter = c => c >= 65 && c <= 90;
+  if (!isLetter(c0) || !isLetter(c1)) return 'XX INVALID\n';
+  const cc = String.fromCharCode(c0, c1);
+  if (len < 15 || len > 34) return cc + ' INVALID\n';
+  if (!(chars[2] >= 48 && chars[2] <= 57 && chars[3] >= 48 && chars[3] <= 57)) return cc + ' INVALID\n';
+  for (let i = 4; i < len; i++) {
+    const c = chars[i];
+    if (!((c >= 48 && c <= 57) || isLetter(c))) return cc + ' INVALID\n';
+  }
+  let rem = 0;
+  for (let k = 0; k < len; k++) {
+    const c = chars[(k + 4) % len];
+    if (c >= 65) { const v = c - 55; rem = (rem * 100 + v) % 97; }
+    else rem = (rem * 10 + (c - 48)) % 97;
+  }
+  return cc + (rem === 1 ? ' VALID\n' : ' INVALID\n');
+}
