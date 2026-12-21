@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 let buf;
 try {
-  const files = fs.readdirSync('/input').filter(f => f.endsWith('.in'));
+  const inDir = process.env.MAKEFUN_INPUT_DIR || '/input'; const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output'; const files = fs.readdirSync(inDir).filter(f => f.endsWith('.in'));
   if (files.length) {
-    buf = fs.readFileSync('/input/' + files[0]);
+    buf = fs.readFileSync(inDir + '/' + files[0]);
     const out = solve(buf);
-    fs.mkdirSync('/output', { recursive: true });
-    fs.writeFileSync('/output/' + files[0].replace(/\.in$/, '.out'), out, { mode: 0o644 });
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(outDir + '/' + files[0].replace(/\.in$/, '.out'), out, { mode: 0o644 });
     process.exit(0);
   }
 } catch {}
